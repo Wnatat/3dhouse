@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>House rear - 3D model</title>
+<style>
+  /* Base layout and typography */
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f4f1ec;
+    color: #222;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 10px 12px 6px;
+  }
+  h1 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  p.note {
+    font-size: 13px;
+    color: #666;
+    margin: 0;
+  }
+  /* Control button bar */
+  .bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 6px 12px 8px;
+  }
+  button {
+    font-size: 14px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #bbb;
+    background: #fff;
+    color: #222;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button[aria-pressed="true"] {
+    background: #222;
+    color: #fff;
+    border-color: #222;
+  }
+  /* Responsive 3D viewport wrapper */
+  #wrap {
+    position: relative;
+    flex: 1;
+    min-height: 380px;
+    touch-action: none;
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  /* Floating HTML labels overlay */
+  #labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .lbl {
+    position: absolute;
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #ccc;
+    white-space: nowrap;
+    transform: translate(-50%, -100%);
+  }
+  #err {
+    display: none;
+    padding: 20px;
+    font-size: 15px;
+    color: #7d3a2c;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Rear of the house - rough 3D model</h1>
+  <p class="note">Drag to rotate, pinch or use +/- to zoom. Shape only, not to scale. Lighter brick faces are the party walls with the neighbours.</p>
+</header>
+
+<div class="bar">
+  <button id="v-garden">Garden</button>
+  <button id="v-iso">3/4</button>
+  <button id="v-side">Side</button>
+  <button id="v-top">Top</button>
+  <button id="z-in" aria-label="Zoom in">+</button>
+  <button id="z-out" aria-label="Zoom out">-</button>
+  <button id="v-labels" aria-pressed="true">Labels</button>
+</div>
+
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+</div>
+
+<div id="err">
+  The 3D viewer needs an internet connection the first time it opens (it loads the three.js library). Please reconnect and reload.
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  window.addEventListener('load', function () {
+    // Fallback if Three.js CDN failed to load
+    if (typeof THREE === 'undefined') {
+      document.getElementById('err').style.display = 'block';
+      document.getElementById('wrap').style.display = 'none';
+      return;
+    }
+
+    try {
+      const wrap = document.getElementById('wrap');
+      const canvas = document.getElementById('c');
+      const labelBox = document.getElementById('labels');
+
+      // Initialize WebGL renderer
+      const renderer = new THREE.WebGLRenderer({
+        canvas: canvas,
+        antialias: true,
+        alpha: true
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      // Scene and camera
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+      const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+      sun.position.set(10, 20, 14);
+      scene.add(sun);
+
+      // Colour palette
+      const C = {
+        brick: 0xb5563d,
+        party: 0xd99a84,
+        tile: 0x7d3a2c,
+        tile2: 0x8e4434,
+        flat: 0x3a3a3a,
+        glass: 0x9fc4dd,
+        white: 0xf2f2f2,
+        ground: 0x8fae6a,
+        pot: 0xc0603a
+      };
+
+      const lineMat = new THREE.LineBasicMaterial({
+        color: 0x2a1a14,
+        transparent: true,
+        opacity: 0.55
+      });
+
+      // Helper to add crisp outline edges to a mesh
+      function edges(m) {
+        const e = new THREE.LineSegments(
+          new THREE.EdgesGeometry(m.geometry, 20),
+          lineMat
+        );
+        e.position.copy(m.position);
+        e.rotation.copy(m.rotation);
+        scene.add(e);
+      }
+
+      // Helper to create an axis-aligned box from min/max coordinates
+      function box(x1, x2, y1, y2, z1, z2, color, noEdge) {
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1),
+          new THREE.MeshLambertMaterial({ color: color })
+        );
+        m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+        scene.add(m);
+        if (!noEdge) edges(m);
+        return m;
+      }
+
+      // Helper to create a custom polygon face with outline
+      function face(pts, color) {
+        const v = [];
+        for (let i = 1; i < pts.length - 1; i++) {
+          v.push(
+            pts[0][0], pts[0][1], pts[0][2],
+            pts[i][0], pts[i][1], pts[i][2],
+            pts[i + 1][0], pts[i + 1][1], pts[i + 1][2]
+          );
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+        g.computeVertexNormals();
+        const m = new THREE.Mesh(
+          g,
+          new THREE.MeshLambertMaterial({ color: color, side: THREE.DoubleSide })
+        );
+        scene.add(m);
+
+        const outlinePts = pts.concat([pts[0]]).map(function (p) {
+          return new THREE.Vector3(p[0], p[1], p[2]);
+        });
+        scene.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(outlinePts),
+          lineMat
+        ));
+        return m;
+      }
+
+      // Ground plane
+      const gr = new THREE.Mesh(
+        new THREE.PlaneGeometry(26, 24),
+        new THREE.MeshLambertMaterial({ color: C.ground })
+      );
+      gr.rotation.x = -Math.PI / 2;
+      gr.position.set(4, -0.01, 4);
+      scene.add(gr);
+
+      // Main house body
+      box(0, 8, 0, 5.5, -8, 0, C.brick);
+
+      // Left and right party walls with gable up to y=9.5 at z=-4
+      face([[0, 0, 0], [0, 5.5, 0], [0, 9.5, -4], [0, 5.5, -8], [0, 0, -8]], C.party);
+      face([[8, 0, 0], [8, 5.5, 0], [8, 9.5, -4], [8, 5.5, -8], [8, 0, -8]], C.party);
+
+      // Main roof front and back slopes
+      face([[0, 5.5, 0], [8, 5.5, 0], [8, 9.5, -4], [0, 9.5, -4]], C.tile);
+      face([[0, 5.5, -8], [8, 5.5, -8], [8, 9.5, -4], [0, 9.5, -4]], C.tile);
+
+      // Hipped section of main roof
+      const P1 = [0.2, 5.5, 0.02];
+      const P2 = [4.4, 5.5, 0.02];
+      const H = [2.3, 8.2, -1.0];
+      const R = [2.3, 8.2, -2.7];
+      face([P1, P2, H], C.tile2);
+      face([P1, H, R], C.tile2);
+      face([P2, H, R], C.tile2);
+
+      // Two rooflights on the main roof
+      [1.0, 5.6].forEach(function (x) {
+        const m = box(x - 0.45, x + 0.45, -0.06, 0.06, -0.5, 0.5, C.glass, true);
+        m.position.set(x, 8.45, -2.95);
+        m.rotation.x = Math.PI / 4;
+        edges(m);
+      });
+
+      // Bedroom window
+      box(1.7, 2.9, 3.9, 5.2, 0, 0.08, C.glass);
+
+      // Kitchen flat-roof extension
+      box(0, 3.6, 0, 3.2, 0, 5, C.brick);
+      box(-0.05, 3.6, 3.2, 3.45, -0.05, 5.1, C.flat);
+      box(0.5, 1.6, 1.2, 2.6, 5, 5.08, C.glass);
+      box(2.0, 3.0, 0, 2.4, 5, 5.08, C.white);
+
+      // Bathroom tiled-roof extension
+      box(3.6, 8, 0, 3, 0, 5, C.brick);
+      face([[3.6, 3, 5], [8, 3, 5], [8, 4.6, 0.02], [5.2, 4.6, 0.02]], C.tile);
+      face([[3.6, 3, 5], [5.2, 4.6, 0.02], [3.6, 3, 0.02]], C.tile);
+      face([[8, 0, 5], [8, 3.35, 5], [8, 4.95, 0], [8, 0, 0]], C.party);
+      box(7.75, 8, 3, 4.95, 0, 5.05, C.brick);
+      box(6.0, 7.2, 1.2, 2.4, 5, 5.08, C.glass);
+
+      // Chimney stack and cap
+      box(6.8, 8, 7.5, 11.5, -4.7, -3.3, C.brick);
+      box(6.7, 8, 11.3, 11.6, -4.8, -3.2, C.brick);
+
+      // Two terracotta chimney pots
+      [[7.1, -4.3], [7.6, -3.7]].forEach(function (pos) {
+        const p = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.15, 0.18, 0.6, 12),
+          new THREE.MeshLambertMaterial({ color: C.pot })
+        );
+        p.position.set(pos[0], 11.9, pos[1]);
+        scene.add(p);
+      });
+
+      // Garden (photo position) marker
+      const mk = new THREE.Mesh(
+        new THREE.ConeGeometry(0.3, 0.8, 16),
+        new THREE.MeshLambertMaterial({ color: 0x378add })
+      );
+      mk.position.set(4, 0.4, 11);
+      scene.add(mk);
+
+      // Labels data
+      const labels = [
+        ["Chimney stack", [7.4, 12.3, -4]],
+        ["Main roof ridge", [4, 9.8, -4]],
+        ["Rooflights", [5.6, 9.0, -2.9]],
+        ["Hipped section of main roof", [2.3, 8.5, -0.8]],
+        ["Bedroom window", [2.3, 5.3, 0.1]],
+        ["Main eaves", [6.2, 5.7, 0.2]],
+        ["Kitchen: flat roof", [1.8, 3.7, 3.6]],
+        ["Bathroom: tiled roof", [5.8, 4.0, 3.0]],
+        ["Party wall upstand", [8, 5.3, 1.8]],
+        ["Left party wall", [0, 2.5, -4]],
+        ["Garden (photo position)", [4, 1.2, 11]]
+      ];
+
+      const els = labels.map(function (item) {
+        const d = document.createElement('div');
+        d.className = 'lbl';
+        d.textContent = item[0];
+        labelBox.appendChild(d);
+        return d;
+      });
+
+      // Camera orbit state
+      let showLabels = true;
+      const target = new THREE.Vector3(4, 4.5, 0);
+      let theta = 0.45;
+      let phi = 1.2;
+      let dist = 29;
+
+      const clampD = function (d) {
+        return Math.min(60, Math.max(9, d));
+      };
+
+      function setView(t, p, d) {
+        theta = t;
+        phi = p;
+        dist = d;
+      }
+
+      function resize() {
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight;
+        if (w === 0 || h === 0) return;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+
+      // Animation and label projection loop
+      function render() {
+        camera.position.set(
+          target.x + dist * Math.sin(phi) * Math.sin(theta),
+          target.y + dist * Math.cos(phi),
+          target.z + dist * Math.sin(phi) * Math.cos(theta)
+        );
+        camera.lookAt(target);
+        renderer.render(scene, camera);
+
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight;
+        labels.forEach(function (item, i) {
+          const p = item[1];
+          const v = new THREE.Vector3(p[0], p[1], p[2]).project(camera);
+          const e = els[i];
+          if (!showLabels || v.z > 1) {
+            e.style.display = 'none';
+            return;
+          }
+          e.style.display = 'block';
+          e.style.left = (((v.x + 1) / 2) * w) + 'px';
+          e.style.top = (((1 - v.y) / 2) * h) + 'px';
+        });
+
+        requestAnimationFrame(render);
+      }
+
+      // Pointer drag & pinch-zoom controls
+      const pts = new Map();
+      let pinch0 = 0;
+      let dist0 = 0;
+
+      wrap.addEventListener('pointerdown', function (e) {
+        wrap.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 2) {
+          const vals = Array.from(pts.values());
+          pinch0 = Math.hypot(vals[0].x - vals[1].x, vals[0].y - vals[1].y);
+          dist0 = dist;
+        }
+      });
+
+      wrap.addEventListener('pointermove', function (e) {
+        if (!pts.has(e.pointerId)) return;
+        const prev = pts.get(e.pointerId);
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pts.size === 1) {
+          theta -= (e.clientX - prev.x) * 0.008;
+          phi = Math.min(1.55, Math.max(0.08, phi - (e.clientY - prev.y) * 0.008));
+        } else if (pts.size === 2 && pinch0 > 0) {
+          const vals = Array.from(pts.values());
+          const curPinch = Math.hypot(vals[0].x - vals[1].x, vals[0].y - vals[1].y);
+          if (curPinch > 0) {
+            dist = clampD((dist0 * pinch0) / curPinch);
+          }
+        }
+      });
+
+      const up = function (e) {
+        pts.delete(e.pointerId);
+        pinch0 = 0;
+      };
+      wrap.addEventListener('pointerup', up);
+      wrap.addEventListener('pointercancel', up);
+
+      // Mouse wheel zoom
+      wrap.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        dist = clampD(dist + e.deltaY * 0.03);
+      }, { passive: false });
+
+      // View buttons
+      document.getElementById('v-garden').onclick = function () { setView(0, 1.35, 29); };
+      document.getElementById('v-side').onclick = function () { setView(Math.PI / 2, 1.45, 31); };
+      document.getElementById('v-top').onclick = function () { setView(0, 0.1, 32); };
+      document.getElementById('v-iso').onclick = function () { setView(0.7, 1.05, 31); };
+      document.getElementById('z-in').onclick = function () { dist = clampD(dist * 0.85); };
+      document.getElementById('z-out').onclick = function () { dist = clampD(dist / 0.85); };
+      document.getElementById('v-labels').onclick = function () {
+        showLabels = !showLabels;
+        this.setAttribute('aria-pressed', String(showLabels));
+      };
+
+      window.addEventListener('resize', resize);
+      resize();
+      render();
+    } catch (err) {
+      const errEl = document.getElementById('err');
+      errEl.style.display = 'block';
+      errEl.textContent = 'Error initializing 3D viewer: ' + err.message;
+      document.getElementById('wrap').style.display = 'none';
+    }
+  });
+</script>
+</body>
+</html>
