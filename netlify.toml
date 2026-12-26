@@ -1,0 +1,5 @@
+[build]
+  publish = "."
+  # Keep Netlify out of production; GitHub Pages remains the production host.
+  # Deploy Preview builds continue for pull requests targeting main.
+  ignore = "if [ \"$CONTEXT\" = \"production\" ]; then exit 0; else exit 1; fi"
