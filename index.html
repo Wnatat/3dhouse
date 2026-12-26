@@ -118,6 +118,16 @@ h2 {
 .card:hover .open span {
   transform: translateX(5px);
 }
+.view-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 16px;
+  margin-top: -12px;
+  padding: 0 4px 8px;
+}
+.view-links a { color: var(--sage); font-size: .92rem; text-underline-offset: 3px; }
+.view-links a:hover { color: var(--gold); }
 footer {
   margin-top: 48px;
   padding-top: 20px;
@@ -187,7 +197,7 @@ footer {
       <div class="open">Open 3D model <span>→</span></div>
     </a>
     <!-- Project 3: Chimney wall -->
-    <a class="card" href="Chimney%20wall%203D.html">
+    <div class="card">
       <div class="art" aria-hidden="true">
         <svg viewBox="0 0 360 150" fill="none">
           <path d="M92 130V28h176v102M82 130h196M143 130V77h74v53"
@@ -199,8 +209,9 @@ footer {
       <div class="tag">03 · Interior detail</div>
       <h2>Chimney wall</h2>
       <p class="desc">Explore the chimney wall and log burner design in 3D.</p>
-      <div class="open">Open 3D model <span>→</span></div>
-    </a>
+      <a class="open" href="Chimney%20wall%203D.html">Open 3D model <span>→</span></a>
+    </div>
+    <nav class="view-links" id="chimney-views" aria-label="Chimney wall views"></nav>
     <!-- Project 4: Living room -->
     <a class="card" href="Living%20room%203D.html">
       <div class="art" aria-hidden="true">
@@ -221,5 +232,29 @@ footer {
     Personal project index · Interactive models open in your browser
   </footer>
 </main>
+<script>
+(async () => {
+  const nav = document.getElementById('chimney-views');
+  const modelUrl = new URL('Chimney%20wall%203D.html', document.baseURI);
+  try {
+    const response = await fetch(modelUrl);
+    if (!response.ok) throw new Error('Could not load model view list');
+    const html = await response.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('[data-m]').forEach(button => {
+      const view = button.dataset.m;
+      if (!view || view === 'film') return;
+      const link = document.createElement('a');
+      const url = new URL(modelUrl);
+      url.searchParams.set('view', view);
+      link.href = url.href;
+      link.textContent = button.textContent.trim();
+      nav.append(link);
+    });
+  } catch (error) {
+    nav.hidden = true;
+  }
+})();
+</script>
 </body>
 </html>
