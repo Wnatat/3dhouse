@@ -118,16 +118,49 @@ h2 {
 .card:hover .open span {
   transform: translateX(5px);
 }
-.view-links {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px 16px;
-  margin-top: -12px;
-  padding: 0 4px 8px;
+.view-picker {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
 }
-.view-links a { color: var(--sage); font-size: .92rem; text-underline-offset: 3px; }
-.view-links a:hover { color: var(--gold); }
+.view-picker-label {
+  display: block;
+  margin-bottom: 11px;
+  color: var(--muted);
+  font-size: .7rem;
+  font-weight: 750;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.view-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.view-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #526657;
+  border-radius: 9px;
+  background: rgba(12, 21, 16, .34);
+  color: var(--sage);
+  font-size: .86rem;
+  font-weight: 620;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: border-color .2s, background .2s, color .2s, transform .2s;
+}
+.view-links a::after { content: "↗"; color: var(--gold); font-size: .95rem; }
+.view-links a:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  background: rgba(215, 183, 122, .09);
+  color: var(--ink);
+}
 footer {
   margin-top: 48px;
   padding-top: 20px;
@@ -211,7 +244,10 @@ footer {
       <p class="desc">Explore the chimney wall and log burner design in 3D.</p>
       <a class="open" href="Chimney%20wall%203D.html">Open 3D model <span>→</span></a>
     </div>
-    <nav class="view-links" id="chimney-views" aria-label="Chimney wall views"></nav>
+      <div class="view-picker">
+        <span class="view-picker-label">Explore a specific view</span>
+        <nav class="view-links" id="chimney-views" aria-label="Chimney wall views"></nav>
+      </div>
     <!-- Project 4: Living room -->
     <a class="card" href="Living%20room%203D.html">
       <div class="art" aria-hidden="true">
