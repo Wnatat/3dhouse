@@ -18,8 +18,9 @@ http.createServer(async (req, res) => {
       res.writeHead(403).end('Forbidden');
       return;
     }
-    const data = await readFile(file === root ? path.join(root, 'index.html') : file);
-    res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
+    const servedFile = file === root ? path.join(root, 'index.html') : file;
+    const data = await readFile(servedFile);
+    res.writeHead(200, { 'Content-Type': mime[path.extname(servedFile)] || 'application/octet-stream' });
     res.end(data);
   } catch {
     res.writeHead(404).end('Not found');
