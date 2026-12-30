@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Living room sofa planner - 3D model</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
@@ -47,14 +47,39 @@ a.mi:hover .nm{text-decoration-color:currentColor}
 #scTxt{margin:0 0 0 6px;font-size:13px;line-height:1.35;color:#4b5a54}#scTxt b{display:block;color:#22302c;font-weight:600}
 @media (max-width:600px){#scTxt span{display:none}}
 #hint{padding:8px 12px;background:#fff;border-top:1px solid #cfd6d2;font-size:13px;color:#4b5a54}
+
+/* Fullscreen keeps the current camera and sofa selection. */
+body.full-view #v{position:fixed;inset:0;width:100%;height:100%;height:100dvh;z-index:10}
+body.full-view .bar,body.full-view #hint{display:none}
+body.full-view.controls-open .bar{display:flex;position:fixed;top:calc(52px + env(safe-area-inset-top,0px));left:0;right:0;z-index:12;max-height:45vh;overflow:auto}
+body.full-view .menu{position:fixed;top:calc(110px + env(safe-area-inset-top,0px));right:12px!important;left:auto!important;max-height:calc(100dvh - 130px)}
+#fullTools{display:none}
+body.full-view #fullTools{display:flex;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));gap:6px;z-index:13}
+#fullTools button{min-height:36px;padding:5px 10px;background:#fff;box-shadow:0 2px 8px #22302c30}
+#fullTools button[aria-expanded=true]{background:#24483d;color:#fff}
+@media (max-width:600px){
+  html,body{height:100%;height:100dvh}
+  #hint{display:none}
+  body.webgl-unavailable #hint{display:block}
+  body.has-scenes:not(.full-view){padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
+  #scenes{position:fixed;left:0;right:0;bottom:0;max-width:none;min-height:calc(44px + env(safe-area-inset-bottom,0px));padding:3px 8px calc(3px + env(safe-area-inset-bottom,0px));gap:2px;border-radius:0;border-width:1px 0 0;box-shadow:0 -2px 8px #14231e18}
+  #scenes button{width:32px;height:32px}
+  #scTxt{margin-left:4px;min-width:0;overflow:hidden}
+  #scTxt b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pad{right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(3,42px);gap:4px}
+  body.has-scenes:not(.full-view) #pad{bottom:10px}
+  #pad button{height:42px}
+  body.full-view.has-scenes #pad{bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+}
 </style></head><body>
 <div class="bar"><h1>Living room</h1>
 <button data-m="over" aria-pressed="true">Overview</button><button data-m="top" aria-pressed="false">Plan</button><button data-m="in" aria-pressed="false">Stand inside</button><button data-m="fire" aria-pressed="false">Chimney</button>
 <span class="sep"></span>
-<button id="cut" aria-pressed="true">Hide near walls</button><button id="edg" aria-pressed="true">Outlines</button><button id="dim" aria-pressed="false">Dimensions</button><button id="fig" aria-pressed="false">Figure</button><span class="mw"><button id="sofaBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sofaMenu"><span id="sofaLbl">Sofa</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="sofaMenu" class="menu" role="dialog" aria-label="Choose a sofa" hidden></div></span></div>
+<button id="cut" aria-pressed="true">Hide near walls</button><button id="edg" aria-pressed="true">Outlines</button><button id="dim" aria-pressed="false">Dimensions</button><button id="fig" aria-pressed="false">Figure</button><button id="enterFull" aria-label="Enter fullscreen">Fullscreen</button><span class="mw"><button id="sofaBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sofaMenu"><span id="sofaLbl">Sofa</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="sofaMenu" class="menu" role="dialog" aria-label="Choose a sofa" hidden></div></span></div>
 <div id="v"><canvas id="c" role="img" aria-label="Interactive 3D model of the living room with bay window, chimney breast and wall mouldings"></canvas>
 <canvas id="o" aria-hidden="true"></canvas><div id="scenes" hidden><button id="scPrev" aria-label="Previous arrangement"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="scPlay" aria-label="Pause"></button><button id="scNext" aria-label="Next arrangement"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p id="scTxt" aria-live="polite"></p></div><div id="pad" hidden><span></span><button data-k="w" aria-label="Move forward">&#8593;</button><span></span><button data-k="a" aria-label="Move left">&#8592;</button><button data-k="s" aria-label="Move back">&#8595;</button><button data-k="d" aria-label="Move right">&#8594;</button></div></div>
 <div id="hint"></div>
+<div id="fullTools"><button id="fullControls" aria-expanded="false">Controls</button><button id="exitFull" aria-label="Exit fullscreen">Exit fullscreen</button></div>
 <script>
 /* Rico modular sofa (Ferm Living) - same solid model as Rico_Sofa_3D.html.
    Sofa axes (mm): x = to your right as you face the sofa, y = up, z = towards you; back of the sofa at z=0. */
@@ -628,7 +653,7 @@ const DATA=[{"k": "back", "t": "GTJUVCY0RTNUVAAAGTJUVAAARTNUVAAAGTJUVCY0RTNUVCY0
 const dec=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
 const cv=document.getElementById('c'),hint=document.getElementById('hint'),pad=document.getElementById('pad');
 const gl=cv.getContext('webgl',{antialias:true});
-if(!gl)hint.textContent='This browser cannot show 3D (WebGL is switched off).';else start();
+if(!gl){document.body.classList.add('webgl-unavailable');hint.textContent='This browser cannot show 3D (WebGL is switched off).'}else start();
 function start(){
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
 const P=gl.createProgram();
@@ -936,7 +961,7 @@ function piecePos(){const S=cur.extra.scenes,a=S[sc.from].at,b=S[sc.i].at,e=sc.t
     return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f]})}
 function goScene(i,instant){const S=cur.extra.scenes;sc.from=sc.i;sc.i=(i+S.length)%S.length;sc.t=instant||reduce?1:0;if(sc.t>=1)sc.from=sc.i;sc.hold=0;scenesText();dirty=true}
 function scenesText(){if(!cur||!cur.extra)return;const S=cur.extra.scenes,s=S[sc.i];scTxt.innerHTML='<b>'+(sc.i+1)+'/'+S.length+' · '+esc(s.t)+'</b><span>'+esc(s.d)+'</span>'}
-function scenesUI(){const on=!!(cur&&cur.extra&&extra);scBar.hidden=!on;if(on){sc={i:0,from:0,t:1,hold:0,playing:!reduce};setPlay();scenesText()}}
+function scenesUI(){const on=!!(cur&&cur.extra&&extra);scBar.hidden=!on;document.body.classList.toggle('has-scenes',on);if(on){sc={i:0,from:0,t:1,hold:0,playing:!reduce};setPlay();scenesText()}}
 function setPlay(){scPlay.setAttribute('aria-label',sc.playing?'Pause':'Play');scPlay.innerHTML=sc.playing?'<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg>':'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z"/></svg>'}
 scPlay.onclick=()=>{sc.playing=!sc.playing;sc.hold=0;setPlay()};
 document.getElementById('scPrev').onclick=()=>{sc.playing=false;setPlay();goScene(sc.i-1)};
@@ -1025,4 +1050,42 @@ addEventListener('keyup',e=>{const k=K[e.key]||K[e.key.toLowerCase()];if(k)keys[
 const requestedSofa=new URLSearchParams(location.search).get('sofa');
 loadSofa(SOFAS.some(s=>s.id===requestedSofa)?requestedSofa:'rico');window.__sofa=id=>loadSofa(id);window.__set=set;window.__cam=(a,b,c)=>{set('over');yaw=a;pit=b;dist=c;dirty=true};window.__pos=(x,y,z,a,b)=>{set('in');pos=[x,y,z];yaw=a;pit=b;dirty=true};
 set('over');requestAnimationFrame(loop)}
-</script></body></html>
+</script><script>
+(() => {
+  const body=document.body, root=document.documentElement;
+  const enter=document.getElementById('enterFull'), exit=document.getElementById('exitFull'), controls=document.getElementById('fullControls');
+  let nativeActive=false;
+  function closeView(){
+    body.classList.remove('full-view','controls-open');
+    controls.setAttribute('aria-expanded','false');
+    enter.focus({preventScroll:true});
+  }
+  enter.addEventListener('click',async()=>{
+    body.classList.add('full-view');
+    controls.focus({preventScroll:true});
+    if(root.requestFullscreen){
+      try{await root.requestFullscreen();nativeActive=!!document.fullscreenElement}
+      catch(error){/* Use the viewport-filling layout when native fullscreen is unavailable. */}
+    }
+  });
+  exit.addEventListener('click',async()=>{
+    if(document.fullscreenElement){
+      try{await document.exitFullscreen()}catch(error){}
+    }
+    nativeActive=false;
+    closeView();
+  });
+  controls.addEventListener('click',()=>{
+    const open=body.classList.toggle('controls-open');
+    controls.setAttribute('aria-expanded',String(open));
+  });
+  document.addEventListener('fullscreenchange',()=>{
+    if(document.fullscreenElement){nativeActive=true}
+    else if(nativeActive){nativeActive=false;closeView()}
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&body.classList.contains('full-view')&&!document.fullscreenElement)closeView();
+  });
+})();
+</script>
+</body></html>
