@@ -57,22 +57,48 @@ body.full-view .menu{position:fixed;top:calc(110px + env(safe-area-inset-top,0px
 body.full-view #fullTools{display:flex;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));gap:6px;z-index:13}
 #fullTools button{min-height:36px;padding:5px 10px;background:#fff;box-shadow:0 2px 8px #22302c30}
 #fullTools button[aria-expanded=true]{background:#24483d;color:#fff}
-@media (max-width:600px){
+@media (max-width:600px), (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+  #scTxt span{display:none}
   html,body{height:100%;height:100dvh}
   #hint{display:none}
   body.webgl-unavailable #hint{display:block}
-  body.has-scenes:not(.full-view){padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
-  #scenes{position:fixed;left:0;right:0;bottom:0;max-width:none;min-height:calc(44px + env(safe-area-inset-bottom,0px));padding:3px 8px calc(3px + env(safe-area-inset-bottom,0px));gap:2px;border-radius:0;border-width:1px 0 0;box-shadow:0 -2px 8px #14231e18}
+  body.has-scenes:not(.full-view) #app{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
+  #scenes{position:fixed;left:0;right:0;bottom:0;max-width:none;min-height:calc(44px + env(safe-area-inset-bottom,0px));padding:3px max(8px,env(safe-area-inset-right,0px)) calc(3px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:2px;border-radius:0;border-width:1px 0 0;box-shadow:0 -2px 8px #14231e18}
   #scenes button{width:32px;height:32px}
   #scTxt{margin-left:4px;min-width:0;overflow:hidden}
   #scTxt b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #pad{right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(3,42px);gap:4px}
+  #pad{right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(3,42px);gap:4px}
   body.has-scenes:not(.full-view) #pad{bottom:10px}
   #pad button{height:42px}
   body.full-view.has-scenes #pad{bottom:calc(54px + env(safe-area-inset-bottom,0px))}
 }
+@media (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+  .bar{gap:4px;padding:4px max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px))}
+  .bar button{min-height:34px;padding:4px 9px}
+  .bar h1{font-size:14px;margin-right:4px}
+}
+
+/* Allow a short page scroll on phones so Safari can collapse its browser chrome. */
+#app{display:flex;flex-direction:column;flex:1;min-height:0}
+.scroll-space{display:none}
+#openStandalone{display:none}
+@media (max-width:600px), (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+  body.page-can-scroll #c{touch-action:pan-y}
+  body.embedded #openStandalone{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid #aeb9b3;border-radius:7px;color:inherit;text-decoration:none;background:#fff}
+  body.full-view #openStandalone{display:none}
+}
+@media (max-width:600px), (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+  html{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+  body{height:auto;min-height:100%;display:block;overflow:visible}
+  #app{position:sticky;top:0;height:100vh;height:100dvh}
+  .scroll-space{display:block;height:240px;pointer-events:none}
+  body.full-view .scroll-space{display:none}
+  body.full-view #app{position:static}
+}
 </style></head><body>
+<div id="app">
 <div class="bar"><h1>Living room</h1>
+<a id="openStandalone" target="_blank" rel="noopener">Open in new tab</a>
 <button data-m="over" aria-pressed="true">Overview</button><button data-m="top" aria-pressed="false">Plan</button><button data-m="in" aria-pressed="false">Stand inside</button><button data-m="fire" aria-pressed="false">Chimney</button>
 <span class="sep"></span>
 <button id="cut" aria-pressed="true">Hide near walls</button><button id="edg" aria-pressed="true">Outlines</button><button id="dim" aria-pressed="false">Dimensions</button><button id="fig" aria-pressed="false">Figure</button><button id="enterFull" aria-label="Enter fullscreen">Fullscreen</button><span class="mw"><button id="sofaBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sofaMenu"><span id="sofaLbl">Sofa</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="sofaMenu" class="menu" role="dialog" aria-label="Choose a sofa" hidden></div></span></div>
@@ -80,6 +106,8 @@ body.full-view #fullTools{display:flex;position:fixed;top:calc(8px + env(safe-ar
 <canvas id="o" aria-hidden="true"></canvas><div id="scenes" hidden><button id="scPrev" aria-label="Previous arrangement"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="scPlay" aria-label="Pause"></button><button id="scNext" aria-label="Next arrangement"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p id="scTxt" aria-live="polite"></p></div><div id="pad" hidden><span></span><button data-k="w" aria-label="Move forward">&#8593;</button><span></span><button data-k="a" aria-label="Move left">&#8592;</button><button data-k="s" aria-label="Move back">&#8595;</button><button data-k="d" aria-label="Move right">&#8594;</button></div></div>
 <div id="hint"></div>
 <div id="fullTools"><button id="fullControls" aria-expanded="false">Controls</button><button id="exitFull" aria-label="Exit fullscreen">Exit fullscreen</button></div>
+</div>
+<div class="scroll-space" aria-hidden="true"></div>
 <script>
 /* Rico modular sofa (Ferm Living) - same solid model as Rico_Sofa_3D.html.
    Sofa axes (mm): x = to your right as you face the sofa, y = up, z = towards you; back of the sofa at z=0. */
@@ -1086,6 +1114,26 @@ set('over');requestAnimationFrame(loop)}
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&body.classList.contains('full-view')&&!document.fullscreenElement)closeView();
   });
+})();
+</script>
+<script>
+(() => {
+  const body=document.body;
+  if(window.self!==window.top && /^https?:$/.test(location.protocol)){
+    body.classList.add('embedded');
+    document.getElementById('openStandalone').href=location.href;
+  }
+  function updateScrollGesture(){
+    const root=document.scrollingElement;
+    const remaining=root ? root.scrollHeight-root.clientHeight-root.scrollTop : 0;
+    const enabled=remaining>8 && !body.classList.contains('full-view');
+    if(body.classList.contains('page-can-scroll')!==enabled)body.classList.toggle('page-can-scroll',enabled);
+  }
+  addEventListener('scroll',updateScrollGesture,{passive:true});
+  addEventListener('resize',updateScrollGesture);
+  document.addEventListener('fullscreenchange',updateScrollGesture);
+  new MutationObserver(updateScrollGesture).observe(body,{attributes:true,attributeFilter:['class']});
+  updateScrollGesture();
 })();
 </script>
 </body></html>
