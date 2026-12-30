@@ -57,19 +57,25 @@ body.full-view .menu{position:fixed;top:calc(110px + env(safe-area-inset-top,0px
 body.full-view #fullTools{display:flex;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));gap:6px;z-index:13}
 #fullTools button{min-height:36px;padding:5px 10px;background:#fff;box-shadow:0 2px 8px #22302c30}
 #fullTools button[aria-expanded=true]{background:#24483d;color:#fff}
-@media (max-width:600px){
+@media (max-width:600px), (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+  #scTxt span{display:none}
   html,body{height:100%;height:100dvh}
   #hint{display:none}
   body.webgl-unavailable #hint{display:block}
   body.has-scenes:not(.full-view){padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
-  #scenes{position:fixed;left:0;right:0;bottom:0;max-width:none;min-height:calc(44px + env(safe-area-inset-bottom,0px));padding:3px 8px calc(3px + env(safe-area-inset-bottom,0px));gap:2px;border-radius:0;border-width:1px 0 0;box-shadow:0 -2px 8px #14231e18}
+  #scenes{position:fixed;left:0;right:0;bottom:0;max-width:none;min-height:calc(44px + env(safe-area-inset-bottom,0px));padding:3px max(8px,env(safe-area-inset-right,0px)) calc(3px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:2px;border-radius:0;border-width:1px 0 0;box-shadow:0 -2px 8px #14231e18}
   #scenes button{width:32px;height:32px}
   #scTxt{margin-left:4px;min-width:0;overflow:hidden}
   #scTxt b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #pad{right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(3,42px);gap:4px}
+  #pad{right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(3,42px);gap:4px}
   body.has-scenes:not(.full-view) #pad{bottom:10px}
   #pad button{height:42px}
   body.full-view.has-scenes #pad{bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+}
+@media (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+  .bar{gap:4px;padding:4px max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px))}
+  .bar button{min-height:34px;padding:4px 9px}
+  .bar h1{font-size:14px;margin-right:4px}
 }
 </style></head><body>
 <div class="bar"><h1>Living room</h1>
