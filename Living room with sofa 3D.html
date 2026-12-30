@@ -81,17 +81,24 @@ body.full-view #fullTools{display:flex;position:fixed;top:calc(8px + env(safe-ar
 /* Allow a short page scroll on phones so Safari can collapse its browser chrome. */
 #app{display:flex;flex-direction:column;flex:1;min-height:0}
 .scroll-space{display:none}
+#openStandalone{display:none}
+@media (max-width:600px), (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+  body.page-can-scroll #c{touch-action:pan-y}
+  body.embedded #openStandalone{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid #aeb9b3;border-radius:7px;color:inherit;text-decoration:none;background:#fff}
+  body.full-view #openStandalone{display:none}
+}
 @media (max-width:600px), (orientation:landscape) and (max-height:600px) and (pointer:coarse){
   html{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
   body{height:auto;min-height:100%;display:block;overflow:visible}
   #app{position:sticky;top:0;height:100vh;height:100dvh}
-  .scroll-space{display:block;height:72px;pointer-events:none}
+  .scroll-space{display:block;height:240px;pointer-events:none}
   body.full-view .scroll-space{display:none}
   body.full-view #app{position:static}
 }
 </style></head><body>
 <div id="app">
 <div class="bar"><h1>Living room</h1>
+<a id="openStandalone" target="_blank" rel="noopener">Open in new tab</a>
 <button data-m="over" aria-pressed="true">Overview</button><button data-m="top" aria-pressed="false">Plan</button><button data-m="in" aria-pressed="false">Stand inside</button><button data-m="fire" aria-pressed="false">Chimney</button>
 <span class="sep"></span>
 <button id="cut" aria-pressed="true">Hide near walls</button><button id="edg" aria-pressed="true">Outlines</button><button id="dim" aria-pressed="false">Dimensions</button><button id="fig" aria-pressed="false">Figure</button><button id="enterFull" aria-label="Enter fullscreen">Fullscreen</button><span class="mw"><button id="sofaBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sofaMenu"><span id="sofaLbl">Sofa</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="sofaMenu" class="menu" role="dialog" aria-label="Choose a sofa" hidden></div></span></div>
@@ -1107,6 +1114,26 @@ set('over');requestAnimationFrame(loop)}
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&body.classList.contains('full-view')&&!document.fullscreenElement)closeView();
   });
+})();
+</script>
+<script>
+(() => {
+  const body=document.body;
+  if(window.self!==window.top && /^https?:$/.test(location.protocol)){
+    body.classList.add('embedded');
+    document.getElementById('openStandalone').href=location.href;
+  }
+  function updateScrollGesture(){
+    const root=document.scrollingElement;
+    const remaining=root ? root.scrollHeight-root.clientHeight-root.scrollTop : 0;
+    const enabled=remaining>8 && !body.classList.contains('full-view');
+    if(body.classList.contains('page-can-scroll')!==enabled)body.classList.toggle('page-can-scroll',enabled);
+  }
+  addEventListener('scroll',updateScrollGesture,{passive:true});
+  addEventListener('resize',updateScrollGesture);
+  document.addEventListener('fullscreenchange',updateScrollGesture);
+  new MutationObserver(updateScrollGesture).observe(body,{attributes:true,attributeFilter:['class']});
+  updateScrollGesture();
 })();
 </script>
 </body></html>
