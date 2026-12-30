@@ -62,7 +62,7 @@ body.full-view #fullTools{display:flex;position:fixed;top:calc(8px + env(safe-ar
   html,body{height:100%;height:100dvh}
   #hint{display:none}
   body.webgl-unavailable #hint{display:block}
-  body.has-scenes:not(.full-view){padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
+  body.has-scenes:not(.full-view) #app{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
   #scenes{position:fixed;left:0;right:0;bottom:0;max-width:none;min-height:calc(44px + env(safe-area-inset-bottom,0px));padding:3px max(8px,env(safe-area-inset-right,0px)) calc(3px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:2px;border-radius:0;border-width:1px 0 0;box-shadow:0 -2px 8px #14231e18}
   #scenes button{width:32px;height:32px}
   #scTxt{margin-left:4px;min-width:0;overflow:hidden}
@@ -77,7 +77,20 @@ body.full-view #fullTools{display:flex;position:fixed;top:calc(8px + env(safe-ar
   .bar button{min-height:34px;padding:4px 9px}
   .bar h1{font-size:14px;margin-right:4px}
 }
+
+/* Allow a short page scroll on phones so Safari can collapse its browser chrome. */
+#app{display:flex;flex-direction:column;flex:1;min-height:0}
+.scroll-space{display:none}
+@media (max-width:600px), (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+  html{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+  body{height:auto;min-height:100%;display:block;overflow:visible}
+  #app{position:sticky;top:0;height:100vh;height:100dvh}
+  .scroll-space{display:block;height:72px;pointer-events:none}
+  body.full-view .scroll-space{display:none}
+  body.full-view #app{position:static}
+}
 </style></head><body>
+<div id="app">
 <div class="bar"><h1>Living room</h1>
 <button data-m="over" aria-pressed="true">Overview</button><button data-m="top" aria-pressed="false">Plan</button><button data-m="in" aria-pressed="false">Stand inside</button><button data-m="fire" aria-pressed="false">Chimney</button>
 <span class="sep"></span>
@@ -86,6 +99,8 @@ body.full-view #fullTools{display:flex;position:fixed;top:calc(8px + env(safe-ar
 <canvas id="o" aria-hidden="true"></canvas><div id="scenes" hidden><button id="scPrev" aria-label="Previous arrangement"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="scPlay" aria-label="Pause"></button><button id="scNext" aria-label="Next arrangement"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p id="scTxt" aria-live="polite"></p></div><div id="pad" hidden><span></span><button data-k="w" aria-label="Move forward">&#8593;</button><span></span><button data-k="a" aria-label="Move left">&#8592;</button><button data-k="s" aria-label="Move back">&#8595;</button><button data-k="d" aria-label="Move right">&#8594;</button></div></div>
 <div id="hint"></div>
 <div id="fullTools"><button id="fullControls" aria-expanded="false">Controls</button><button id="exitFull" aria-label="Exit fullscreen">Exit fullscreen</button></div>
+</div>
+<div class="scroll-space" aria-hidden="true"></div>
 <script>
 /* Rico modular sofa (Ferm Living) - same solid model as Rico_Sofa_3D.html.
    Sofa axes (mm): x = to your right as you face the sofa, y = up, z = towards you; back of the sofa at z=0. */
